@@ -1,29 +1,50 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./App.css";
 
 const WeatherApp = () => {
   const [city, setCity] = useState("");
   const [weather, setWeather] = useState(null);
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const fetchWeather = async () => {
-    if (!city) return;
-    const apiKey = "394e0ab786dcda0e45c43291891f5744";
-    const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+  useEffect(() => {
+    const fetchWeather = async () => {
+      if (!city) return;
+      
+      setIsLoading(true);
+      const apiKey = "394e0ab786dcda0e45c43291891f5744";
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
 
-    try {
-      const response = await fetch(url);
-      const data = await response.json();
-      if (data.cod === 200) {
-        setWeather(data);
-        setError("");
-      } else {
-        setError("City not found");
-        setWeather(null);
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+        if (data.cod === 200) {
+          setWeather(data);
+          setError("");
+        } else {
+          setError("City not found");
+          setWeather(null);
+        }
+      } catch (error) {
+        console.error("Error fetching weather data:", error);
+        setError("Failed to fetch weather data");
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error("Error fetching weather data:", error);
-      setError("Failed to fetch weather data");
+    };
+
+    
+    const timer = setTimeout(() => {
+      fetchWeather();
+    }, 500); 
+
+    return () => clearTimeout(timer); 
+  }, [city]);
+
+  const handleSearch = () => {
+    
+    if (city.trim()) {
+      setCity(city.trim());
     }
   };
 
@@ -39,18 +60,20 @@ const WeatherApp = () => {
               placeholder="Enter city name..."
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              onKeyPress={(e) => e.key === "Enter" && fetchWeather()}
+              onKeyPress={(e) => e.key === "Enter" && handleSearch()}
               className="search-input"
             />
-            <button onClick={fetchWeather} className="search-button">
-              Search 🔍
+            <button onClick={handleSearch} className="search-button" disabled={isLoading}>
+              {isLoading ? "Loading..." : "Search 🔍"}
             </button>
           </div>
         </div>
 
         {error && <div className="error-message">{error}</div>}
 
-        {weather && (
+        {isLoading && <div className="loading-message">Loading weather data...</div>}
+
+        {weather && !isLoading && (
           <div className="weather-card animated-entrance">
             <div className="weather-header">
               <h2 className="location">
